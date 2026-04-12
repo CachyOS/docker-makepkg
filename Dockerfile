@@ -1,20 +1,23 @@
 FROM archlinux:base-devel
 
+ARG ARCH
+ARG KEYRING_VERSION="20240331-1"
+ARG MIRRORLIST_VERSION="27-1"
+
 # COPY needed files
 COPY run.sh /run.sh
-COPY pacman.conf /etc/pacman.conf
-COPY rust.conf /etc/makepkg.conf.d/rust.conf
+COPY ${ARCH}/pacman.conf /etc/pacman.conf
+COPY ${ARCH}/rust.conf /etc/makepkg.conf.d/rust.conf
 COPY ccache.conf /etc/ccache.conf
 COPY cachyos-mirrorlist /etc/pacman.d/cachyos-mirrorlist
 COPY cachyos-v3-mirrorlist /etc/pacman.d/cachyos-v3-mirrorlist
 COPY cachyos-v4-mirrorlist /etc/pacman.d/cachyos-v4-mirrorlist
 COPY mirrorlist /etc/pacman.d/mirrorlist
-# makepkg cannot (and should not) be run as root:
 
 RUN sudo pacman-key --init && sudo pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com && \
     sudo pacman-key --lsign-key F3B607488DB35A47
-#    sudo pacman -U 'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-keyring-20240331-1-any.pkg.tar.zst'
 
+# makepkg cannot (and should not) be run as root:
 # Generally, refreshing without sync'ing is discouraged, but we've a clean
 # environment here.
 RUN useradd -m notroot && \
@@ -38,10 +41,10 @@ RUN mkdir .gnupg && \
 RUN sudo pacman-key --init && \
     sudo pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com && \
     sudo pacman-key --lsign-key F3B607488DB35A47 && \
-    sudo pacman -U --noconfirm 'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-keyring-20240331-1-any.pkg.tar.zst' 'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-mirrorlist-18-1-any.pkg.tar.zst' 'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-v3-mirrorlist-18-1-any.pkg.tar.zst' 'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-v4-mirrorlist-6-1-any.pkg.tar.zst' && \
+    sudo pacman -U --noconfirm "https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-keyring-${KEYRING_VERSION}-any.pkg.tar.zst" "https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-mirrorlist-${MIRRORLIST_VERSION}-any.pkg.tar.zst" "https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-v3-mirrorlist-${MIRRORLIST_VERSION}-any.pkg.tar.zst" "https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-v4-mirrorlist-${MIRRORLIST_VERSION}-any.pkg.tar.zst" && \
     sudo cachyos-rate-mirrors
 
-COPY makepkg.conf /etc/makepkg.conf
+COPY ${ARCH}/makepkg.conf /etc/makepkg.conf
 
 # Build the package
 WORKDIR /pkg
